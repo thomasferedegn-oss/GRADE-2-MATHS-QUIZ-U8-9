@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የሒሳብ ምዕራፍ 8 እና 9 ፈተና</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&display=swap');
+        body { font-family: 'Noto Sans Ethiopic', sans-serif; }
+        .transition-all { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <div id="app" class="max-w-2xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-800 mb-2">የሒሳብ ትምህርት ፈተና</h1>
+            <p class="text-gray-600">ምዕራፍ 8 እና 9 (2ኛ ክፍል)</p>
+        </header>
+
+        <!-- Student Identification -->
+        <div id="auth-section" class="bg-white p-6 rounded-xl shadow-lg transition-all">
+            <h2 class="text-xl font-bold mb-4 text-gray-800 border-b pb-2">የተማሪ መታወቂያ / Identification</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">ሙሉ ስም / Full Name</label>
+                    <input type="text" id="student-name" class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="ስምዎን ያስገቡ...">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">መታወቂያ ቁጥር / ID Number</label>
+                    <input type="text" id="student-id" class="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500 shadow-sm" placeholder="መታወቂያ ቁጥር...">
+                </div>
+                <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-lg shadow-md transform active:scale-95 transition-all">
+                    ፈተናውን ጀምር / Start Quiz
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Section (Hidden initially) -->
+        <div id="quiz-section" class="hidden">
+            <!-- Progress Bar -->
+            <div class="mb-4">
+                <div class="flex justify-between text-sm mb-1 text-gray-500">
+                    <span id="progress-text">ጥያቄ 1 ከ 60</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2">
+                    <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white p-6 rounded-xl shadow-lg mb-6">
+                <h3 id="question-text" class="text-lg font-bold text-gray-800 mb-6 leading-relaxed"></h3>
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback" class="hidden mt-6 p-4 rounded-lg border-2">
+                    <p id="feedback-msg" class="font-bold mb-2"></p>
+                    <div class="text-sm space-y-1">
+                        <p id="explanation-am" class="text-gray-700"></p>
+                        <p id="explanation-en" class="text-gray-600 italic"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex justify-between items-center gap-4">
+                <button id="prev-btn" onclick="prevQuestion()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-3 rounded-lg transition-all disabled:opacity-50">
+                    <i class="fas fa-arrow-left mr-2"></i> ወደ ኋላ (Back)
+                </button>
+                <button id="next-btn" onclick="nextQuestion()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all">
+                    ቀጣይ (Next) <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Section (Hidden initially) -->
+        <div id="result-section" class="hidden bg-white p-8 rounded-xl shadow-2xl text-center">
+            <div class="mb-6">
+                <i class="fas fa-award text-yellow-400 text-6xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">ውጤት / Final Result</h2>
+            <p id="result-name" class="text-lg text-blue-600 font-semibold"></p>
+            <div class="my-8">
+                <span class="text-5xl font-extrabold text-blue-700" id="final-score">0</span>
+                <span class="text-2xl text-gray-400">/ 60</span>
+            </div>
+            <p id="grade-comment" class="mb-6 text-gray-600 font-medium"></p>
+            
+            <button onclick="sendEmail()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-lg flex items-center justify-center gap-2 transition-all">
+                <i class="fas fa-envelope"></i> ውጤቱን ለተከታተካይ ላክ / Send Score to Teacher
+            </button>
+            <button onclick="location.reload()" class="mt-4 text-sm text-gray-500 hover:underline">እንደገና ጀምር / Restart</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "ሦስት ጎኖችና ሦስት ኮርነሮች ያሉት የጠለል ምስል የትኛው ነው?", options: ["ካሬ", "ሦስት ማዕዘን", "ሬክታንግል"], correct: 1, expAm: "ሦስት ማዕዘን ስያሜው እንደሚያመለክተው 3 ማዕዘን (ኮርነር) እና 3 ጎን አለው።", expEn: "A triangle has 3 corners and 3 sides as its name implies." },
+            { q: "አራት እኩል ጎኖች ያሉት የጠለል ምስል ማን ይባላል?", options: ["ካሬ", "ሬክታንግል", "ሦስት ማዕዘን"], correct: 0, expAm: "ካሬ አራት እኩል ጎኖች ያሉት ልዩ የአራት ማዕዘን ዓይነት ነው።", expEn: "A square is a special quadrilateral with four equal sides." },
+            { q: "ኮርነር (ማዕዘን) የሌለው የጠለል ምስል የትኛው ነው?", options: ["ክብ", "ካሬ", "ሬክታንግል"], correct: 0, expAm: "ክብ ምንም ዓይነት ቀጥተኛ ጎንና ኮርነር የሌለው ዝግ ቅርፅ ነው።", expEn: "A circle is a closed shape with no straight sides or corners." },
+            { q: "የአንድ የጠለል ምስል የጎን ብዛት ከኮርነር ብዛቱ ጋር ምንድነው?", options: ["ይበልጣል", "ያንሳል", "እኩል ነው"], correct: 2, expAm: "በማንኛውም የጠለል ምስል የጎኖችና የኮርነሮች ብዛት እኩል ነው።", expEn: "In any plane shape, the number of sides and corners are equal." },
+            { q: "ተቃራኒ ጎኖቹ ብቻ እኩል የሆኑለት ባለ አራት ጎን ምስል ማን ይባላል?", options: ["ካሬ", "ሬክታንግል", "ሦስት ማዕዘን"], correct: 1, expAm: "ሬክታንግል አራት ጎን ኖሮት ተቃራኒ ጎኖቹ ብቻ እኩል የሚሆኑበት ቅርፅ ነው።", expEn: "A rectangle is a quadrilateral where only opposite sides are equal." },
+            { q: "ባለ አምስት ጎን ምስል ስንት ኮርነሮች አሉት?", options: ["4", "5", "6"], correct: 1, expAm: "የጎን ብዛትና የኮርነር ብዛት እኩል ስለሆነ 5 ኮርነሮች አሉት።", expEn: "Since sides and corners are equal, it has 5 corners." },
+            { q: "የጠለል ምስል ጎኖች የሚገናኙበት ነጥብ ምን ይባላል?", options: ["መስመር", "ኮርነር", "ጎን"], correct: 1, expAm: "ሁለት ጎኖች የሚገናኙበት ነጥብ ኮርነር ወይም ማዕዘን ይባላል።", expEn: "The point where two sides meet is called a corner (vertex)." },
+            { q: "ከሚከተሉት ውስጥ የጠጣር ምስል (የጠለል ያልሆነ) የትኛው ነው?", options: ["ኳስ", "ካሬ", "ሦስት ማዕዘን"], correct: 0, expAm: "ኳስ ባለ ሦስት አቅጣጫ (3D) ቅርፅ ሲሆን ካሬና ሦስት ማዕዘን ደግሞ የጠለል ምስሎች ናቸው።", expEn: "A ball is a 3D solid object, unlike square and triangle which are 2D." },
+            { q: "አንድ ዓይነት ቅርፅ ኖሯቸው በመጠን ሊለያዩ የሚችሉ ምስሎች ምን ይባላሉ?", options: ["ተቃራኒ ምስሎች", "ተመሳሳይ ምስሎች", "ልዩ ምስሎች"], correct: 1, expAm: "ተመሳሳይ ምስሎች አንድ ዓይነት ቅርፅ አላቸው ነገር ግን መጠናቸው የተለያየ ሊሆን ይችላል።", expEn: "Similar shapes have the same form but can differ in size." },
+            { q: "የክፍላችሁ ጥቁር ሰሌዳ ፊት ምን ዓይነት ቅርፅ አለው?", options: ["ክብ", "ሬክታንግል", "ሦስት ማዕዘን"], correct: 1, expAm: "ጥቁር ሰሌዳ ብዙውን ጊዜ ተቃራኒ ጎኖቹ እኩል የሆኑበት ሬክታንግል ነው።", expEn: "A blackboard is typically rectangular in shape." },
+            { q: "ባለ ስድስት ኮርነር ያለው ምስል ስንት ጎኖች አሉት?", options: ["4", "5", "6"], correct: 2, expAm: "የኮርነሮች ብዛትና የጎኖች ብዛት ሁልጊዜ እኩል ነው።", expEn: "The number of corners always equals the number of sides." },
+            { q: "የሳንቲም ፊት ምን ዓይነት የጠለል ምስል ቅርፅ አለው?", options: ["ክብ", "ካሬ", "ሦስት ማዕዘን"], correct: 0, expAm: "ሳንቲም ጠፍጣፋና ክብ ቅርፅ አለው።", expEn: "A coin's face is circular in shape." },
+            { q: "ከሚከተሉት ውስጥ ባለ አራት ጎን የሆነው የትኛው ነው?", options: ["ሦስት ማዕዘን", "ሬክታንግል", "ክብ"], correct: 1, expAm: "ሬክታንግል አራት ጎኖችና አራት ኮርነሮች አሉት።", expEn: "A rectangle consists of four sides and four corners." },
+            { q: "የደብተር ገጽ ቅርፅ አብዛኛውን ጊዜ ምን ይመስላል?", options: ["ሬክታንግል", "ክብ", "ሦስት ማዕዘን"], correct: 0, expAm: "አብዛኛዎቹ ደብተሮች ሬክታንግል ቅርፅ አላቸው።", expEn: "Most notebook pages are rectangular." },
+            { q: "ሁለት ሦስት ማዕዘኖችን በማጋጠም ምን ዓይነት ምስል መፍጠር ይቻላል?", options: ["ክብ", "አራት ማዕዘን", "ኮርነር የሌለው ምስል"], correct: 1, expAm: "ሁለት ሦስት ማዕዘኖች ሲገጥሙ ባለ አራት ጎን (አራት ማዕዘን) ሊሰጡ ይችላሉ።", expEn: "Joining two triangles can form a quadrilateral shape." },
+            { q: "100 ሣንቲም ከስንት ብር ጋር እኩል ነው?", options: ["10 ብር", "100 ብር", "1 ብር"], correct: 2, expAm: "መቶ ሣንቲም አንድ ሙሉ ብርን ይሠራል።", expEn: "One hundred cents make one whole Birr." },
+            { q: "በኢትዮጵያ ትንሹ የገንዘብ ኖት (ወረቀት) ስንት ብር ነው?", options: ["10 ብር", "5 ብር", "50 ብር"], correct: 1, expAm: "በወረቀት ገንዘብ ትንሹ አምስት (5) ብር ነው።", expEn: "The smallest paper note in Ethiopia is 5 Birr." },
+            { q: "በኢትዮጵያ ትልቁ የገንዘብ ኖት የትኛው ነው?", options: ["100 ብር", "200 ብር", "50 ብር"], correct: 1, expAm: "ባለ 200 ብር ኖት በአሁኑ ሰዓት ትልቁ የገንዘብ ኖት ነው።", expEn: "The 200 Birr note is currently the largest denomination." },
+            { q: "አምስት ባለ 10 ሣንቲሞች በድምሩ ስንት ይሆናሉ?", options: ["50 ሣንቲም", "1 ብር", "25 ሣንቲም"], correct: 0, expAm: "5 x 10 = 50 ሣንቲም ይሆናል።", expEn: "5 times 10 cents equals 50 cents." },
+            { q: "አምስት ባለ 10 ብር ኖቶች ከምን ጋር እኩል ናቸው?", options: ["ከባለ 100 ብር", "ከባለ 50 ብር", "ከባለ 200 ብር"], correct: 1, expAm: "አምስት ባለ አሥር ብሮች ሃምሳ (50) ብር ይሠራሉ።", expEn: "Five 10 Birr notes make fifty (50) Birr." },
+            { q: "ባለ 200 ብር ኖት ላይ የሚታየው ዋነኛ ምስል ምንድነው?", options: ["ግመል", "ርግብ", "አንበሳ"], correct: 1, expAm: "በአዲሱ ባለ 200 ብር ኖት ላይ የርግብ ምስል ይታያል።", expEn: "The new 200 Birr note features a pigeon image." },
+            { q: "አራት ባለ 25 ሣንቲሞች በድምሩ ስንት ብር ይሆናሉ?", options: ["1 ብር", "2 ብር", "50 ሣንቲም"], correct: 0, expAm: "አራት የሩብ ብር (25 ሣንቲም) ሳንቲሞች አንድ ብር ይሞላሉ።", expEn: "Four 25-cent coins make up one Birr." },
+            { q: "ሁለት ባለ 50 ብር ኖቶች ከምን ጋር እኩል ናቸው?", options: ["ከባለ 100 ብር", "ከባለ 200 ብር", "ከባለ 10 ብር"], correct: 0, expAm: "50 + 50 = 100 ብር ይሆናል።", expEn: "Two 50 Birr notes total 100 Birr." },
+            { q: "በሳንቲም መልክ የማይገኘው የትኛው ነው?", options: ["50 ሣንቲም", "10 ብር", "1 ብር"], correct: 1, expAm: "ባለ 10 ብር በወረቀት ኖት እንጂ በሳንቲም አይመረትም።", expEn: "10 Birr exists only as a note, not as a coin." },
+            { q: "ባለ 10 ብር ኖት ላይ የሚታየው ምስል ምንድነው?", options: ["ግመል", "ትራክተር", "ቡና ለቃሚዎች"], correct: 0, expAm: "ባለ 10 ብር ኖት ላይ የግመል ምስል በግልጽ ይታያል።", expEn: "The 10 Birr note features a camel." },
+            { q: "75 ሣንቲም ለመስጠት የሚያስፈልገን የሳንቲም ስብስብ የትኛው ነው?", options: ["ሦስት ባለ 25 ሣንቲም", "ሁለት ባለ 50 ሣንቲም", "አምስት ባለ 10 ሣንቲም"], correct: 0, expAm: "3 x 25 = 75 ሣንቲም ይሆናል።", expEn: "Three 25-cent coins equal 75 cents." },
+            { q: "አራት ባለ 5 ብር ኖቶች በድምሩ ስንት ብር ይሆናሉ?", options: ["10 ብር", "15 ብር", "20 ብር"], correct: 2, expAm: "4 x 5 = 20 ብር ይሆናል።", expEn: "Four 5 Birr notes make 20 Birr." },
+            { q: "ባለ 50 ብር ኖት ላይ የሚታየው ምስል ምንድነው?", options: ["ትራክተር", "ግመል", "አንበሳ"], correct: 0, expAm: "ባለ 50 ብር ኖት ላይ የትራክተር ምስል ይታያል።", expEn: "The 50 Birr note features a tractor." },
+            { q: "አንድ ባለ 100 ብር ኖት ለሁለት እኩል ብንመነዝረው ስንት ባለ 50 ብር እናገኛለን?", options: ["2", "4", "5"], correct: 0, expAm: "መቶን ለሁለት ስናካፍል ሃምሳ ስለሆነ 2 ባለ 50 ብር ይሰጠናል።", expEn: "Dividing 100 by 2 gives us two 50 Birr notes." },
+            { q: "አራት ባለ 50 ብር ኖቶች በድምሩ ስንት ብር ናቸው?", options: ["100 ብር", "200 ብር", "150 ብር"], correct: 1, expAm: "50 + 50 + 50 + 50 = 200 ብር ነው።", expEn: "Four 50 Birr notes total 200 Birr." },
+            { q: "የኢትዮጵያ ገንዘብ መለኪያ አሃዶች የትኞቹ ናቸው?", options: ["ሜትርና ሊትር", "ብርና ሣንቲም", "ኪሎግራም"], correct: 1, expAm: "በኢትዮጵያ ዋጋ የሚለካው በብርና በሣንቲም ነው።", expEn: "Ethiopia's currency units are Birr and Cents." },
+            { q: "ባለ 100 ብር ኖት ላይ የሚታየው ምስል ምንድነው?", options: ["ፋሲለደስ ግንብ", "ሰገነት", "ፈረስ"], correct: 0, expAm: "ባለ 100 ብር ኖት ላይ የፋሲለደስ ግንብ ምስል አለ።", expEn: "The 100 Birr note features Fasilides' Castle." },
+            { q: "ስድስት ባለ 50 ሣንቲም ስንት ብር ይሆናል?", options: ["3 ብር", "6 ብር", "2 ብር"], correct: 0, expAm: "ሁለት 50 ሣንቲም 1 ብር ስለሆነ፣ ስድስቱ 3 ብር ይሆናሉ።", expEn: "Since two 50-cents make 1 Birr, six make 3 Birr." },
+            { q: "ባለ 5 ብር ኖት ላይ የሚታየው ምስል ምንድነው?", options: ["ግመል", "አንበሳ", "ቡና ለቃሚዎች"], correct: 2, expAm: "ባለ 5 ብር ኖት ላይ ቡና የሚለቅሙ ሰዎች ምስል ይታያል።", expEn: "The 5 Birr note shows coffee pickers." },
+            { q: "10 ባለ 10 ሣንቲሞች ከስንት ጋር እኩል ናቸው?", options: ["ከ 1 ብር", "ከ 10 ብር", "ከ 50 ሣንቲም"], correct: 0, expAm: "10 x 10 = 100 ሣንቲም (ወይም 1 ብር) ይሆናል።", expEn: "10 times 10 cents is 100 cents (1 Birr)." },
+            { q: "ባለ 10 ብር ኖት ከስንት ባለ 5 ብር ኖቶች ጋር እኩል ነው?", options: ["1", "2", "3"], correct: 1, expAm: "ሁለት ባለ አምስት ብሮች አሥር ብር ይሠራሉ።", expEn: "Two 5 Birr notes make 10 Birr." },
+            { q: "ሁለት ባለ 100 ብር ከምን ጋር እኩል ነው?", options: ["ከባለ 50 ብር", "ከባለ 200 ብር", "ከባለ 10 ብር"], correct: 1, expAm: "100 + 100 = 200 ብር ይሆናል።", expEn: "Two 100 Birr notes equal 200 Birr." },
+            { q: "በአሁኑ ወቅት በሥራ ላይ የሌለው የሳንቲም ዓይነት የትኛው ነው?", options: ["1 ሣንቲም", "50 ሣንቲም", "25 ሣንቲም"], correct: 0, expAm: "አንድ ሣንቲም በአሁኑ ሰዓት በገበያ ላይ አይታይም።", expEn: "The 1-cent coin is no longer in active circulation." },
+            { q: "50 ሣንቲም እና 25 ሣንቲም በድምሩ ስንት ይሆናሉ?", options: ["100 ሣንቲም", "75 ሣንቲም", "50 ሣንቲም"], correct: 1, expAm: "50 + 25 = 75 ሣንቲም ይሆናል።", expEn: "50 + 25 = 75 cents." },
+            { q: "አንድ ባለ 50 ብር፣ ሁለት ባለ 20 ብርና አንድ ባለ 10 ብር በድምሩ ስንት ይሆናሉ?", options: ["100 ብር", "80 ብር", "90 ብር"], correct: 0, expAm: "50 + 20 + 20 + 10 = 100 ብር ይሆናል።", expEn: "50 + 20 + 20 + 10 = 100 Birr." },
+            { q: "የሦስት ማዕዘን የጎኖች ብዛት ስንት ነው?", options: ["2", "3", "4"], correct: 1, expAm: "ሦስት ማዕዘን 3 ጎኖች አሉት።", expEn: "A triangle has 3 sides." },
+            { q: "አምስት ባለ 1 ብር ሳንቲሞች ስንት ብር ይሆናሉ?", options: ["5 ብር", "10 ብር", "1 ብር"], correct: 0, expAm: "5 x 1 = 5 ብር ይሆናል።", expEn: "5 times 1 Birr is 5 Birr." },
+            { q: "የካሬ የኮርነሮች ብዛት ስንት ነው?", options: ["3", "4", "5"], correct: 1, expAm: "ካሬ 4 ጎንና 4 ኮርነር አለው።", expEn: "A square has 4 corners." },
+            { q: "ሁለት ባለ 25 ሣንቲሞች ከምን ጋር እኩል ናቸው?", options: ["ከ 50 ሣንቲም", "ከ 1 ብር", "ከ 10 ሣንቲም"], correct: 0, expAm: "25 + 25 = 50 ሣንቲም ይሆናል።", expEn: "Two 25-cents make 50 cents." },
+            { q: "ክብ ስንት ጎኖች አሉት?", options: ["1", "0", "2"], correct: 1, expAm: "ክብ ቀጥታ ጎን የለውም።", expEn: "A circle has 0 straight sides." },
+            { q: "ሦስት ባለ 10 ብር እና አንድ ባለ 5 ብር በድምሩ ስንት ነው?", options: ["35 ብር", "30 ብር", "15 ብር"], correct: 0, expAm: "30 + 5 = 35 ብር ይሆናል።", expEn: "30 + 5 = 35 Birr." },
+            { q: "ባለ አራት እኩል ጎን ምስል የትኛው ነው?", options: ["ሬክታንግል", "ካሬ", "ሦስት ማዕዘን"], correct: 1, expAm: "ካሬ ሁሉም ጎኖቹ እኩል ናቸው።", expEn: "A square has all equal sides." },
+            { q: "የ 1 ብር ሳንቲም ላይ የሚታየው ምስል ምንድነው?", options: ["አንበሳ", "ግመል", "ትራክተር"], correct: 0, expAm: "የአንድ ብር ሳንቲም የአንበሳ ምስል አለበት።", expEn: "The 1 Birr coin features a lion." },
+            { q: "ጎነ ስድስት ምስል ስንት ኮርነሮች አሉት?", options: ["4", "5", "6"], correct: 2, expAm: "ጎነ ስድስት 6 ጎንና 6 ኮርነር አለው።", expEn: "A hexagon has 6 corners." },
+            { q: "የትኛው ነው ትልቅ ዋጋ ያለው?", options: ["50 ሣንቲም", "1 ብር", "25 ሣንቲም"], correct: 1, expAm: "1 ብር (100 ሣንቲም) ከ 50 ሣንቲም ይበልጣል።", expEn: "1 Birr is more than 50 cents." },
+            { q: "ተቃራኒ ጎኖቹ እኩል የሆኑለት ምስል የትኛው ነው?", options: ["ሬክታንግል", "ሦስት ማዕዘን", "ክብ"], correct: 0, expAm: "ሬክታንግል ተቃራኒ ጎኖቹ እኩል ናቸው።", expEn: "Rectangle has equal opposite sides." },
+            { q: "አምስት ባለ 20 ብር ስንት ብር ይሆናል?", options: ["100 ብር", "50 ብር", "200 ብር"], correct: 0, expAm: "5 x 20 = 100 ብር ይሆናል።", expEn: "5 times 20 is 100 Birr." },
+            { q: "የሳንቲም ጠርዝ ምን ዓይነት ቅርፅ አለው?", options: ["መስመር", "ክብ", "አራት ማዕዘን"], correct: 1, expAm: "የሳንቲም ጠርዝ የክብ ቅርፅ ነው።", expEn: "A coin's edge is circular." },
+            { q: "አሥር ባለ 10 ብር ከምን ጋር እኩል ነው?", options: ["ከባለ 100 ብር", "ከባለ 200 ብር", "ከባለ 50 ብር"], correct: 0, expAm: "10 x 10 = 100 ብር ይሆናል።", expEn: "10 times 10 is 100 Birr." },
+            { q: "የጠለል ምስል የሚባለው የትኛው ነው?", options: ["ብርቱካን", "የጠረጴዛ ፊት", "ሳጥን"], correct: 1, expAm: "የጠረጴዛ ፊት ጠፍጣፋ ስለሆነ የጠለል ምስል ነው።", expEn: "A table top is a plane (2D) shape." },
+            { q: "25 ሣንቲም ላይ 25 ሣንቲም ቢደመር ስንት ይሆናል?", options: ["50 ሣንቲም", "1 ብር", "75 ሣንቲም"], correct: 0, expAm: "25 + 25 = 50 ሣንቲም ይሆናል።", expEn: "25 + 25 = 50 cents." },
+            { q: "ሦስት ማዕዘን ስንት ኮርነሮች አሉት?", options: ["2", "3", "4"], correct: 1, expAm: "ሦስት ማዕዘን 3 ኮርነሮች አሉት።", expEn: "A triangle has 3 corners." },
+            { q: "የ 50 ሣንቲም ግማሽ ስንት ነው?", options: ["10 ሣንቲም", "25 ሣንቲም", "5 ሣንቲም"], correct: 1, expAm: "50ን ለሁለት ስናካፍል 25 እናገኛለን።", expEn: "Half of 50 cents is 25 cents." },
+            { q: "አራት ጎንና አራት ኮርነር ያላቸው ምስሎች በጠቅላላው ምን ይባላሉ?", options: ["አራት ማዕዘን", "ሦስት ማዕዘን", "ክብ"], correct: 0, expAm: "አራት ጎንና ማዕዘን ያላቸው ምስሎች አራት ማዕዘን ይባላሉ።", expEn: "Four-sided shapes are called quadrilaterals." },
+            { q: "ሁለት ባለ 50 ሣንቲም ከስንት ብር ጋር እኩል ነው?", options: ["1 ብር", "2 ብር", "50 ብር"], correct: 0, expAm: "50 + 50 = 100 ሣንቲም ወይም 1 ብር።", expEn: "Two 50-cents make 1 Birr." }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let studentInfo = { name: "", id: "" };
+
+        function startQuiz() {
+            const name = document.getElementById('student-name').value;
+            const id = document.getElementById('student-id').value;
+
+            if (!name || !id) {
+                alert("እባክዎን ስምዎን እና መታወቂያ ቁጥርዎን ያስገቡ! / Please enter your name and ID!");
+                return;
+            }
+
+            studentInfo.name = name;
+            studentInfo.id = id;
+
+            document.getElementById('auth-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.remove('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-text').innerText = `${currentQuestion + 1}. ${q.q}`;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-lg border-2 border-gray-100 hover:border-blue-400 hover:bg-blue-50 transition-all flex items-center";
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center mr-3 text-sm font-bold text-gray-500">${String.fromCharCode(65 + idx)}</span>
+                    <span class="flex-1 text-gray-700 font-medium">${opt}</span>
+                `;
+                
+                if (userAnswers[currentQuestion] !== null) {
+                    btn.disabled = true;
+                    if (idx === q.correct) {
+                        btn.classList.add('border-green-500', 'bg-green-50');
+                    } else if (idx === userAnswers[currentQuestion]) {
+                        btn.classList.add('border-red-500', 'bg-red-50');
+                    }
+                } else {
+                    btn.onclick = () => selectOption(idx);
+                }
+                
+                container.appendChild(btn);
+            });
+
+            updateProgress();
+            updateNavigation();
+
+            if (userAnswers[currentQuestion] !== null) {
+                showFeedback(userAnswers[currentQuestion] === q.correct);
+            } else {
+                document.getElementById('feedback').classList.add('hidden');
+            }
+        }
+
+        function selectOption(index) {
+            if (userAnswers[currentQuestion] !== null) return;
+            
+            userAnswers[currentQuestion] = index;
+            const isCorrect = index === questions[currentQuestion].correct;
+            if (isCorrect) score++;
+
+            loadQuestion(); // Refresh to show correct/incorrect state
+        }
+
+        function showFeedback(isCorrect) {
+            const feedback = document.getElementById('feedback');
+            const msg = document.getElementById('feedback-msg');
+            const am = document.getElementById('explanation-am');
+            const en = document.getElementById('explanation-en');
+            const q = questions[currentQuestion];
+
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                feedback.className = "mt-6 p-4 rounded-lg border-2 border-green-200 bg-green-50";
+                msg.innerHTML = '<i class="fas fa-check-circle text-green-600"></i> ትክክል! (Correct!)';
+                msg.className = "font-bold mb-2 text-green-700";
+            } else {
+                feedback.className = "mt-6 p-4 rounded-lg border-2 border-red-200 bg-red-50";
+                msg.innerHTML = `<i class="fas fa-times-circle text-red-600"></i> ስህተት! ትክክለኛው መልስ: ${q.options[q.correct]} (Wrong! Correct answer: ${q.options[q.correct]})`;
+                msg.className = "font-bold mb-2 text-red-700";
+            }
+
+            am.innerText = `ማብራሪያ፡ ${q.expAm}`;
+            en.innerText = `Explanation: ${q.expEn}`;
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('progress-text').innerText = `ጥያቄ ${currentQuestion + 1} ከ ${questions.length}`;
+            document.getElementById('progress-percent').innerText = `${Math.round(progress)}%`;
+        }
+
+        function updateNavigation() {
+            document.getElementById('prev-btn').disabled = currentQuestion === 0;
+            const nextBtn = document.getElementById('next-btn');
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.innerHTML = 'ውጤት አሳይ / Show Result <i class="fas fa-flag-checkered ml-2"></i>';
+                nextBtn.className = "flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-all";
+            } else {
+                nextBtn.innerHTML = 'ቀጣይ (Next) <i class="fas fa-arrow-right ml-2"></i>';
+                nextBtn.className = "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition-all";
+            }
+        }
+
+        function nextQuestion() {
+            if (userAnswers[currentQuestion] === null) {
+                alert("እባክዎን መልስ ይምረጡ! / Please select an answer!");
+                return;
+            }
+
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+            } else {
+                showFinalResult();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+            }
+        }
+
+        function showFinalResult() {
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('result-section').classList.remove('hidden');
+            
+            document.getElementById('result-name').innerText = `${studentInfo.name} (ID: ${studentInfo.id})`;
+            document.getElementById('final-score').innerText = score;
+
+            const comment = document.getElementById('grade-comment');
+            if (score >= 50) {
+                comment.innerText = "በጣም ጎበዝ! (Excellent Work!)";
+                comment.className = "mb-6 text-green-600 font-bold";
+            } else if (score >= 30) {
+                comment.innerText = "ጥሩ ነው፣ ግን በደንብ ከለስ። (Good, but needs review.)";
+                comment.className = "mb-6 text-blue-600 font-bold";
+            } else {
+                comment.innerText = "ደካማ ነው፣ በደንብ ማንበብ ያስፈልጋል። (Poor, study harder.)";
+                comment.className = "mb-6 text-red-600 font-bold";
+            }
+        }
+
+        function sendEmail() {
+            const subject = encodeURIComponent(`Quiz Result: ${studentInfo.name}`);
+            const body = encodeURIComponent(
+                `Student Details:\nName: ${studentInfo.name}\nID: ${studentInfo.id}\n\nScore: ${score} / 60\nPercentage: ${((score/60)*100).toFixed(2)}%\n\nCongratulations on completing the Grade 2 Math Quiz!`
+            );
+            window.location.href = `mailto:mesayferedegn2@gmail.com?subject=${subject}&body=${body}`;
+        }
+    </script>
+</body>
+</html>
